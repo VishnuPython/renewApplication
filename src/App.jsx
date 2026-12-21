@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import './App.css';
 
+function formatDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function formatCellValue(value) {
   if (value == null) {
     return '';
@@ -9,10 +16,42 @@ function formatCellValue(value) {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
+function findRows(items) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const minusThirtyDays = new Date(today);
+  minusThirtyDays.setDate(today.getDate() - 30);
+
+  const plusThirtyDays = new Date(today);
+  plusThirtyDays.setDate(today.getDate() + 30);
+
+  return items.filter((item) => {
+    const renewalDate = new Date(item.RenewalDate);
+
+    if (Number.isNaN(renewalDate.getTime())) {
+      return false;
+    }
+
+    renewalDate.setHours(0, 0, 0, 0);
+    return renewalDate >= minusThirtyDays && renewalDate <= plusThirtyDays;
+  });
+}
+
 function App() {
+  const [path, setPath] = useState(window.location.pathname);
   const [data, setData] = useState();
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    function handlePopState() {
+      setPath(window.location.pathname);
+    }
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,8 +103,89 @@ function App() {
     ),
   )];
 
+  function navigate(event, nextPath) {
+    event.preventDefault();
+    window.history.pushState({}, '', nextPath);
+    setPath(nextPath);
+  }
+
+  if (path === '/date-range') {
+    const today = new Date();
+    const minusThirtyDays = new Date(today);
+    const plusThirtyDays = new Date(today);
+    minusThirtyDays.setDate(today.getDate() - 30);
+    plusThirtyDays.setDate(today.getDate() + 30);
+
+
+
+    const dateRows = [
+      { Period: 'Current date - 30 days', Date: formatDate(minusThirtyDays) },
+      { Period: 'Current date + 30 days', Date: formatDate(plusThirtyDays) },
+    ];
+    const filteredRows = findRows(rows);
+    const dateColumns = [...new Set(
+      filteredRows.flatMap((row) =>
+        row !== null && typeof row === 'object' ? Object.keys(row) : ['Value'],
+      ),
+    )];
+
+    return (
+      <main className="api-page">
+        <nav className="page-nav" aria-label="Pages">
+          <a href="/" onClick={(event) => navigate(event, '/')}>API response</a>
+          <a href="/date-range" aria-current="page" onClick={(event) => navigate(event, '/date-range')}>Date range</a>
+        </nav>
+        <h1>Date range</h1>
+        <div className="api-table-wrap" role="region" aria-label="Date range table" tabIndex={0}>
+          <table className="api-table">
+            <thead>
+              <tr>
+                <th scope="col">Period</th>
+                <th scope="col">Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dateRows.map((row) => (
+                <tr key={row.Period}>
+                  <td>{row.Period}</td>
+                  <td>{row.Date}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {filteredRows.length > 0 && (
+          <div className="api-table-wrap" role="region" aria-label="Renewals in date range" tabIndex={0}>
+            <table className="api-table">
+              <thead>
+                <tr>
+                  {dateColumns.map((column) => (
+                    <th key={column} scope="col">{column}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((row, rowIndex) => (
+                  <tr key={rowIndex}>
+                    {dateColumns.map((column) => (
+                      <td key={column}>{formatCellValue(row[column])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    );
+  }
+
   return (
     <main className="api-page">
+      <nav className="page-nav" aria-label="Pages">
+        <a href="/" aria-current="page" onClick={(event) => navigate(event, '/')}>API response</a>
+        <a href="/date-range" onClick={(event) => navigate(event, '/date-range')}>Date range</a>
+      </nav>
       <h1>API response</h1>
       {isLoading && <p role="status">Loading response…</p>}
       {error && <p role="alert">{error}</p>}
