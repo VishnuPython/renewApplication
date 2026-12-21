@@ -9,6 +9,12 @@
     "lint": "oxlint",
     "preview": "vite preview"
   },
+  "overrides": {
+    "@opentelemetry/core": "2.0.0",
+    "@opentelemetry/resources": "2.0.0",
+    "@opentelemetry/sdk-trace-base": "2.0.0",
+    "@opentelemetry/sdk-trace": "2.0.0"
+  },
   "dependencies": {
     "aws-amplify": "^6.22.3",
     "react": "^19.3.1",
