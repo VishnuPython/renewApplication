@@ -173,6 +173,37 @@
   color: var(--accent);
 }
 
+.renewal-range-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.renewal-range-control label {
+  font-weight: 600;
+}
+
+.renewal-range-control select {
+  min-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (max-width: 480px) {
+  .renewal-range-control {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .renewal-range-control select {
+    width: 100%;
+  }
+}
+
 #spacer {
   height: 88px;
   border-top: 1px solid var(--border);
