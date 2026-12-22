@@ -16,45 +16,15 @@ function formatCellValue(value) {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
-const RANGE_OPTIONS = [
-  { value: '30-past-next-30-due', label: '30 Days Past, Next 30 Days Due' },
-  { value: '60-days', label: '60 Days' },
-  { value: '90-days', label: '90 Days' },
-  { value: '6-months', label: '6 Months' },
-  { value: '1-year', label: '1 Year' },
-  { value: '2-years', label: '2 Years' },
-  { value: '3-years', label: '3 Years' },
-];
-
-function getDateRange(rangeValue) {
+function findRows(items) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const start = new Date(today);
-  const end = new Date(today);
+  const minusThirtyDays = new Date(today);
+  minusThirtyDays.setDate(today.getDate() - 30);
 
-  if (rangeValue === '30-past-next-30-due') {
-    start.setDate(today.getDate() - 30);
-    end.setDate(today.getDate() + 30);
-  } else if (rangeValue === '60-days') {
-    end.setDate(today.getDate() + 60);
-  } else if (rangeValue === '90-days') {
-    end.setDate(today.getDate() + 90);
-  } else if (rangeValue === '6-months') {
-    end.setMonth(today.getMonth() + 6);
-  } else if (rangeValue === '1-year') {
-    end.setFullYear(today.getFullYear() + 1);
-  } else if (rangeValue === '2-years') {
-    end.setFullYear(today.getFullYear() + 2);
-  } else if (rangeValue === '3-years') {
-    end.setFullYear(today.getFullYear() + 3);
-  }
-
-  return { start, end };
-}
-
-function findRows(items, rangeValue) {
-  const { start, end } = getDateRange(rangeValue);
+  const plusThirtyDays = new Date(today);
+  plusThirtyDays.setDate(today.getDate() + 30);
 
   return items.filter((item) => {
     const renewalDate = new Date(item.RenewalDate);
@@ -64,7 +34,7 @@ function findRows(items, rangeValue) {
     }
 
     renewalDate.setHours(0, 0, 0, 0);
-    return renewalDate >= start && renewalDate <= end;
+    return renewalDate >= minusThirtyDays && renewalDate <= plusThirtyDays;
   });
 }
 
@@ -73,7 +43,6 @@ function App() {
   const [data, setData] = useState();
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedRange, setSelectedRange] = useState('30-past-next-30-due');
 
   useEffect(() => {
     function handlePopState() {
@@ -141,12 +110,19 @@ function App() {
   }
 
   if (path === '/date-range') {
-    const { start, end } = getDateRange(selectedRange);
+    const today = new Date();
+    const minusThirtyDays = new Date(today);
+    const plusThirtyDays = new Date(today);
+    minusThirtyDays.setDate(today.getDate() - 30);
+    plusThirtyDays.setDate(today.getDate() + 30);
+
+
+
     const dateRows = [
-      { Period: 'Start date', Date: formatDate(start) },
-      { Period: 'End date', Date: formatDate(end) },
+      { Period: 'Current date - 30 days', Date: formatDate(minusThirtyDays) },
+      { Period: 'Current date + 30 days', Date: formatDate(plusThirtyDays) },
     ];
-    const filteredRows = findRows(rows, selectedRange);
+    const filteredRows = findRows(rows);
     const dateColumns = [...new Set(
       filteredRows.flatMap((row) =>
         row !== null && typeof row === 'object' ? Object.keys(row) : ['Value'],
@@ -160,20 +136,6 @@ function App() {
           <a href="/date-range" aria-current="page" onClick={(event) => navigate(event, '/date-range')}>Date range</a>
         </nav>
         <h1>Date range</h1>
-        <div className="range-filter">
-          <label htmlFor="range-select">Renewal period</label>
-          <select
-            id="range-select"
-            value={selectedRange}
-            onChange={(event) => setSelectedRange(event.target.value)}
-          >
-            {RANGE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className="api-table-wrap" role="region" aria-label="Date range table" tabIndex={0}>
           <table className="api-table">
             <thead>
