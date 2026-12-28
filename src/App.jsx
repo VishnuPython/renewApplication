@@ -16,6 +16,94 @@ function formatCellValue(value) {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
+function normalizeTableData(data) {
+  if (Array.isArray(data)) {
+    return {
+      rows: data,
+      columns: [...new Set(
+        data.flatMap((row) =>
+          row !== null && typeof row === 'object' ? Object.keys(row) : ['Value'],
+        ),
+      )],
+    };
+  }
+
+  if (data !== null && typeof data === 'object') {
+    const columnNames = Array.isArray(data.columns)
+      ? data.columns.map((column) => String(column))
+      : [];
+
+    if (Array.isArray(data.rows)) {
+      const rows = data.rows.map((row) => {
+        if (Array.isArray(row) && columnNames.length > 0) {
+          return Object.fromEntries(
+            columnNames.map((column, index) => [column, row[index] ?? null]),
+          );
+        }
+
+        return row;
+      });
+
+      return {
+        rows,
+        columns: columnNames.length > 0
+          ? columnNames
+          : [...new Set(
+              rows.flatMap((row) =>
+                row !== null && typeof row === 'object' ? Object.keys(row) : ['Value'],
+              ),
+            )],
+      };
+    }
+
+    return {
+      rows: [data],
+      columns: Object.keys(data),
+    };
+  }
+
+  return { rows: [], columns: [] };
+}
+
+function parseRenewalDate(value) {
+  if (value == null) {
+    return null;
+  }
+
+  const text = String(value).trim();
+  const dmyMatch = text.match(/^(\d{1,2})[- ]([A-Za-z]{3})[- ](\d{2}|\d{4})$/);
+
+  if (dmyMatch) {
+    const months = {
+      Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+      Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
+    };
+    const month = months[dmyMatch[2].charAt(0).toUpperCase()
+      + dmyMatch[2].slice(1).toLowerCase()];
+
+    if (month !== undefined) {
+      let year = Number(dmyMatch[3]);
+      if (year < 100) {
+        year += 2000;
+      }
+
+      const date = new Date(year, month, Number(dmyMatch[1]));
+      if (!Number.isNaN(date.getTime())) {
+        date.setHours(0, 0, 0, 0);
+        return date;
+      }
+    }
+  }
+
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
 const renewalRanges = [
   { value: 'past-30', label: '30 Days Past', startDays: -30, endDays: -1 },
   { value: 'due-30', label: 'Next 30 Days Due', startDays: 0, endDays: 30 },
@@ -74,13 +162,12 @@ function findRows(items, selectedRange) {
   const { start, end } = getRenewalRange(range);
 
   return items.filter((item) => {
-    const renewalDate = new Date(item.RenewalDate);
+    const renewalDate = parseRenewalDate(item.RenewalDate);
 
-    if (Number.isNaN(renewalDate.getTime())) {
+    if (!renewalDate) {
       return false;
     }
 
-    renewalDate.setHours(0, 0, 0, 0);
     return renewalDate >= start && renewalDate <= end;
   });
 }
@@ -140,16 +227,9 @@ function App() {
     return () => controller.abort();
   }, []);
 
-  const rows = Array.isArray(data)
-    ? data
-    : data !== null && typeof data === 'object'
-      ? [data]
-      : [];
-  const columns = [...new Set(
-    rows.flatMap((row) =>
-      row !== null && typeof row === 'object' ? Object.keys(row) : ['Value'],
-    ),
-  )];
+  const tableData = normalizeTableData(data);
+  const rows = tableData.rows;
+  const columns = tableData.columns;
 
   function navigate(event, nextPath) {
     event.preventDefault();
