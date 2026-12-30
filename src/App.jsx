@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import './App.css';
 
 function formatDate(date) {
   const year = date.getFullYear();
@@ -252,49 +251,52 @@ function App() {
     )];
 
     return (
-      <main className="api-page">
-        <nav className="page-nav" aria-label="Pages">
-          <a href="/" onClick={(event) => navigate(event, '/')}>API response</a>
-          <a href="/date-range" aria-current="page" onClick={(event) => navigate(event, '/date-range')}>Date range</a>
+      <main className="container d-flex min-vh-100 flex-column border-start border-end p-4">
+        <nav className="nav nav-pills justify-content-center mb-3" aria-label="Pages">
+          <a className="nav-link" href="/" onClick={(event) => navigate(event, '/')}>API response</a>
+          <a className="nav-link active" href="/date-range" aria-current="page" onClick={(event) => navigate(event, '/date-range')}>Date range</a>
         </nav>
-        <h1>Date range</h1>
-        <div className="renewal-range-control">
-          <label htmlFor="renewal-range">Renewal period</label>
-          <select
-            id="renewal-range"
-            value={selectedRange}
-            onChange={(event) => setSelectedRange(event.target.value)}
-          >
-            {renewalRanges.map((range) => (
-              <option key={range.value} value={range.value}>{range.label}</option>
-            ))}
-          </select>
+        <h1 className="text-center mb-4">Date range</h1>
+        <div className="row g-2 align-items-center mb-3">
+          <label className="col-sm-auto fw-semibold mb-0" htmlFor="renewal-range">Renewal period</label>
+          <div className="col-sm-4 col-12">
+            <select
+              className="form-select"
+              id="renewal-range"
+              value={selectedRange}
+              onChange={(event) => setSelectedRange(event.target.value)}
+            >
+              {renewalRanges.map((range) => (
+                <option key={range.value} value={range.value}>{range.label}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="api-table-wrap" role="region" aria-label="Date range table" tabIndex={0}>
-          <table className="api-table">
-            <thead>
+        <div className="table-responsive border rounded mb-3" role="region" aria-label="Date range table" tabIndex={0}>
+          <table className="table table-bordered table-sm align-top mb-0">
+            <thead className="table-light">
               <tr>
-                <th scope="col">Period</th>
-                <th scope="col">Date</th>
+                <th className="sticky-top align-top" scope="col">Period</th>
+                <th className="sticky-top align-top" scope="col">Date</th>
               </tr>
             </thead>
             <tbody>
               {dateRows.map((row) => (
                 <tr key={row.Period}>
-                  <td>{row.Period}</td>
-                  <td>{row.Date}</td>
+                  <td className="align-top">{row.Period}</td>
+                  <td className="align-top">{row.Date}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {filteredRows.length > 0 && (
-          <div className="api-table-wrap" role="region" aria-label="Renewals in date range" tabIndex={0}>
-            <table className="api-table">
-              <thead>
+          <div className="table-responsive border rounded mb-3" role="region" aria-label="Renewals in date range" tabIndex={0}>
+            <table className="table table-bordered table-sm align-top mb-0">
+              <thead className="table-light">
                 <tr>
                   {dateColumns.map((column) => (
-                    <th key={column} scope="col">{column}</th>
+                    <th className="sticky-top align-top" key={column} scope="col">{column}</th>
                   ))}
                 </tr>
               </thead>
@@ -302,7 +304,7 @@ function App() {
                 {filteredRows.map((row, rowIndex) => (
                   <tr key={rowIndex}>
                     {dateColumns.map((column) => (
-                      <td key={column}>{formatCellValue(row[column])}</td>
+                      <td className="align-top" key={column}>{formatCellValue(row[column])}</td>
                     ))}
                   </tr>
                 ))}
@@ -315,26 +317,26 @@ function App() {
   }
 
   return (
-    <main className="api-page">
-      <nav className="page-nav" aria-label="Pages">
-        <a href="/" aria-current="page" onClick={(event) => navigate(event, '/')}>API response</a>
-        <a href="/date-range" onClick={(event) => navigate(event, '/date-range')}>Date range</a>
+    <main className="container d-flex min-vh-100 flex-column border-start border-end p-4">
+      <nav className="nav nav-pills justify-content-center mb-3" aria-label="Pages">
+        <a className="nav-link active" href="/" aria-current="page" onClick={(event) => navigate(event, '/')}>API response</a>
+        <a className="nav-link" href="/date-range" onClick={(event) => navigate(event, '/date-range')}>Date range</a>
       </nav>
-      <h1>API response</h1>
-      {isLoading && <p role="status">Loading response…</p>}
-      {error && <p role="alert">{error}</p>}
+      <h1 className="text-center mb-4">API response</h1>
+      {isLoading && <div className="alert alert-info" role="status">Loading response…</div>}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {data !== undefined &&
         (Array.isArray(data) ||
         (data !== null && typeof data === 'object') ? (
           rows.length === 0 ? (
-            <p>No records found.</p>
+            <div className="alert alert-secondary" role="status">No records found.</div>
           ) : (
-            <div className="api-table-wrap" role="region" aria-label="API response table" tabIndex={0}>
-              <table className="api-table">
-                <thead>
+            <div className="table-responsive border rounded mb-3" role="region" aria-label="API response table" tabIndex={0}>
+              <table className="table table-bordered table-sm align-top mb-0">
+                <thead className="table-light">
                   <tr>
                     {columns.map((column) => (
-                      <th key={column} scope="col">{column}</th>
+                      <th className="sticky-top align-top" key={column} scope="col">{column}</th>
                     ))}
                   </tr>
                 </thead>
@@ -342,7 +344,7 @@ function App() {
                   {rows.map((row, rowIndex) => (
                     <tr key={rowIndex}>
                       {columns.map((column) => (
-                        <td key={column}>
+                        <td className="align-top" key={column}>
                           {row !== null && typeof row === 'object'
                             ? formatCellValue(row[column])
                             : column === 'Value'
@@ -357,7 +359,7 @@ function App() {
             </div>
           )
         ) : (
-          <p>{formatCellValue(data)}</p>
+          <p className="mt-3">{formatCellValue(data)}</p>
         ))}
     </main>
   );
